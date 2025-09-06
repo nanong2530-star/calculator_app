@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เครื่องคิดเลข</title>
+    <!-- ใช้งาน Tailwind CSS เพื่อความสวยงาม -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ตั้งค่าฟอนต์หลัก */
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+        }
+        /* ปรับสไตล์ปุ่มให้มีความรู้สึกตอบสนองเมื่อกด */
+        .calculator-btn:active {
+            transform: scale(0.95);
+            transition: transform 0.1s;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+    <div class="w-full max-w-sm mx-auto bg-white rounded-2xl shadow-2xl p-6 border border-gray-200">
+        <!-- หน้าจอแสดงผลของเครื่องคิดเลข -->
+        <div class="bg-gray-200 rounded-lg p-4 mb-6 text-right">
+            <input type="text" id="display" class="w-full h-16 bg-transparent text-5xl font-mono text-gray-800 text-right border-none outline-none" value="0" readonly>
+        </div>
+
+        <!-- แผงปุ่มกด -->
+        <div class="grid grid-cols-4 gap-4">
+            <!-- แถวที่ 1 -->
+            <button class="calculator-btn text-2xl bg-gray-300 hover:bg-gray-400 text-black font-semibold py-4 rounded-lg transition-all duration-200" onclick="clearDisplay()">AC</button>
+            <button class="calculator-btn text-2xl bg-gray-300 hover:bg-gray-400 text-black font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendOperator('%')">%</button>
+            <button class="calculator-btn text-2xl bg-gray-300 hover:bg-gray-400 text-black font-semibold py-4 rounded-lg transition-all duration-200" onclick="deleteLast()">⌫</button>
+            <button class="calculator-btn text-2xl bg-orange-500 hover:bg-orange-600 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendOperator('/')">÷</button>
+
+            <!-- แถวที่ 2 -->
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('7')">7</button>
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('8')">8</button>
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('9')">9</button>
+            <button class="calculator-btn text-2xl bg-orange-500 hover:bg-orange-600 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendOperator('*')">×</button>
+
+            <!-- แถวที่ 3 -->
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('4')">4</button>
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('5')">5</button>
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('6')">6</button>
+            <button class="calculator-btn text-2xl bg-orange-500 hover:bg-orange-600 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendOperator('-')">−</button>
+
+            <!-- แถวที่ 4 -->
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('1')">1</button>
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('2')">2</button>
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('3')">3</button>
+            <button class="calculator-btn text-2xl bg-orange-500 hover:bg-orange-600 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendOperator('+')">+</button>
+            
+            <!-- แถวที่ 5 -->
+            <button class="calculator-btn text-2xl col-span-2 bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('0')">0</button>
+            <button class="calculator-btn text-2xl bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="appendNumber('.')">.</button>
+            <button class="calculator-btn text-2xl bg-orange-500 hover:bg-orange-600 text-white font-semibold py-4 rounded-lg transition-all duration-200" onclick="calculateResult()">=</button>
+        </div>
+    </div>
+
+    <script>
+        const display = document.getElementById('display');
+        let currentInput = '0';
+        let operator = null;
+        let firstOperand = null;
+        let waitingForSecondOperand = false;
+
+        function updateDisplay() {
+            display.value = currentInput;
+        }
+        
+        // เพิ่มตัวเลข
+        function appendNumber(number) {
+            if (waitingForSecondOperand) {
+                currentInput = number;
+                waitingForSecondOperand = false;
+            } else {
+                currentInput = currentInput === '0' ? number : currentInput + number;
+            }
+            updateDisplay();
+        }
+
+        // เพิ่มตัวดำเนินการ
+        function appendOperator(nextOperator) {
+            const inputValue = parseFloat(currentInput);
+
+            if (operator && waitingForSecondOperand)  {
+                operator = nextOperator;
+                return;
+            }
+
+            if (firstOperand === null) {
+                firstOperand = inputValue;
+            } else if (operator) {
+                const result = performCalculation[operator](firstOperand, inputValue);
+                currentInput = `${parseFloat(result.toPrecision(15))}`;
+                firstOperand = result;
+            }
+
+            waitingForSecondOperand = true;
+            operator = nextOperator;
+            updateDisplay();
+        }
+        
+        // ฟังก์ชันคำนวณหลัก
+        const performCalculation = {
+            '/': (first, second) => first / second,
+            '*': (first, second) => first * second,
+            '+': (first, second) => first + second,
+            '-': (first, second) => first - second,
+            '%': (first, second) => first % second,
+            '=': (first, second) => second
+        };
+
+        // คำนวณผลลัพธ์
+        function calculateResult() {
+            if (operator === null || waitingForSecondOperand) return;
+
+            const secondOperand = parseFloat(currentInput);
+            const result = performCalculation[operator](firstOperand, secondOperand);
+            
+            currentInput = `${parseFloat(result.toPrecision(15))}`;
+            operator = null;
+            firstOperand = null;
+            waitingForSecondOperand = false;
+            updateDisplay();
+        }
+        
+        // ล้างหน้าจอ
+        function clearDisplay() {
+            currentInput = '0';
+            operator = null;
+            firstOperand = null;
+            waitingForSecondOperand = false;
+            updateDisplay();
+        }
+        
+        // ลบตัวอักษรสุดท้าย
+        function deleteLast() {
+            if (currentInput.length > 1) {
+                currentInput = currentInput.slice(0, -1);
+            } else {
+                currentInput = '0';
+            }
+            updateDisplay();
+        }
+
+        // เริ่มต้นการทำงาน
+        updateDisplay();
+    </script>
+</body>
+</html>
